@@ -95,12 +95,12 @@ def main() -> None:
         jsz = save_jpg_under_limit(png, j_out)
         print(f"Gallery {png.stem:36s}: webp={wsz/1024:5.1f} KB  jpg={jsz/1024:5.1f} KB")
 
-    # 02_gallery animated WebP loops (<600 KB) + GIF fallbacks (<2.5 MB)
+    # 02_gallery animated HD WebP loops (<4.8 MB — Modrinth allows 5 MiB) + GIF fallbacks (<4.8 MB)
     for wp in sorted((MEDIA / "gifs").glob("*.webp")):
-        assert wp.stat().st_size < 620_000, f"Animated WebP too large: {wp} ({wp.stat().st_size} B)"
+        assert wp.stat().st_size < 4_800_000, f"Animated WebP too large: {wp} ({wp.stat().st_size} B)"
         shutil.copy2(wp, gallery / wp.name)
     for gp in sorted((MEDIA / "gifs").glob("*.gif")):
-        assert gp.stat().st_size < 2_550_000, f"GIF too large: {gp} ({gp.stat().st_size} B)"
+        assert gp.stat().st_size < 4_800_000, f"GIF too large: {gp} ({gp.stat().st_size} B)"
         shutil.copy2(gp, gif_dir / gp.name)
 
     # 03_versions (6 release JARs)
