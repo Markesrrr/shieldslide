@@ -11,8 +11,8 @@ OUT_GIFS = ROOT / "media" / "gifs"
 
 
 def encode_webp(start_f: int, count_f: int, out_path: Path) -> tuple[int, int, int, int]:
-    for fps, w, h in ((14, 640, 360), (12, 640, 360), (12, 560, 315), (10, 560, 315), (10, 480, 270)):
-        for q in (50, 38, 28, 20, 14):
+    for fps, w, h in ((10, 512, 288), (10, 480, 270), (8, 448, 252)):
+        for q in (28, 20, 14, 10):
             subprocess.run(
                 [
                     "ffmpeg", "-y", "-loglevel", "error",
@@ -20,7 +20,7 @@ def encode_webp(start_f: int, count_f: int, out_path: Path) -> tuple[int, int, i
                     "-i", str(COMP_TRAILER_DIR / "f_%04d.png"),
                     "-frames:v", str(count_f),
                     "-vf", f"fps={fps},scale={w}:{h}:flags=lanczos",
-                    "-c:v", "libwebp", "-lossless", "0", "-compression_level", "6",
+                    "-c:v", "libwebp", "-lossless", "0", "-compression_level", "3",
                     "-q:v", str(q), "-loop", "0", "-an",
                     str(out_path),
                 ],
@@ -28,12 +28,12 @@ def encode_webp(start_f: int, count_f: int, out_path: Path) -> tuple[int, int, i
             )
             if out_path.stat().st_size < 585_000:
                 return fps, w, h, q
-    return 10, 480, 270, 14
+    return 8, 448, 252, 10
 
 
 def encode_gif(start_f: int, count_f: int, out_path: Path) -> tuple[int, int, int, int]:
-    for fps, w, h in ((14, 640, 360), (12, 640, 360), (12, 560, 315), (10, 560, 315), (10, 480, 270)):
-        for colors in (96, 64, 48, 36):
+    for fps, w, h in ((10, 512, 288), (10, 480, 270), (8, 448, 252)):
+        for colors in (64, 48, 36):
             vf = (
                 f"fps={fps},scale={w}:{h}:flags=lanczos,split[s0][s1];"
                 f"[s0]palettegen=max_colors={colors}:stats_mode=diff[p];"
