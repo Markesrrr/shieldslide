@@ -46,6 +46,22 @@ public final class SurfParticleSpawner {
             }
         }
 
+        // Extra directional lateral carve spray kicking outward off the carving edge!
+        if (primary != null && Math.abs(snap.signedCarve()) > 0.25f && snap.surface != SurfaceCategory.AIR) {
+            double outsideSign = snap.signedCarve() > 0.0f ? -1.0 : 1.0;
+            int sprayCount = Math.abs(snap.signedCarve()) > 0.65f ? 4 : 3;
+            for (int i = 0; i < sprayCount; i++) {
+                double px = pos.x + sideX * outsideSign * (0.28 + rng.nextDouble() * 0.18) + backX * (0.15 + rng.nextDouble() * 0.25);
+                double py = pos.y + 0.06 + rng.nextDouble() * 0.14;
+                double pz = pos.z + sideZ * outsideSign * (0.28 + rng.nextDouble() * 0.18) + backZ * (0.15 + rng.nextDouble() * 0.25);
+                double latSpd = 0.14 + rng.nextDouble() * 0.16;
+                double vx = sideX * outsideSign * latSpd + backX * (0.06 + rng.nextDouble() * 0.08);
+                double vy = 0.09 + rng.nextDouble() * (snap.surface == SurfaceCategory.SNOW ? 0.18 : 0.11);
+                double vz = sideZ * outsideSign * latSpd + backZ * (0.06 + rng.nextDouble() * 0.08);
+                level.addParticle(primary, px, py, pz, vx, vy, vz);
+            }
+        }
+
         // Extra spark shower on stone/metal/calcite
         if (snap.surface == SurfaceCategory.HARD && speed > 0.28f) {
             for (int i = 0; i < (snap.carving ? 3 : 2); i++) {

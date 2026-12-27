@@ -5,13 +5,13 @@
 <h1 align="center">ShieldSlide</h1>
 
 <p align="center">
-  <strong>Vanilla+ physics-based shield surfing for Minecraft — zero new items, zero Mixins, 26.4 Deep Freeze ready.</strong>
+  <strong>Vanilla+ physics-based shield surfing for Minecraft — zero new items, zero custom shaders, 26.4 Deep Freeze ready.</strong>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Minecraft-1.21.1%20%7C%2026.1.2%20%7C%2026.4.1-38bdf8?style=for-the-badge" alt="Minecraft versions" />
   <img src="https://img.shields.io/badge/Loaders-Fabric%20%26%20NeoForge-f59e0b?style=for-the-badge" alt="Loaders" />
-  <img src="https://img.shields.io/badge/Mixins-0%20(Vulkan%20Safe)-22c55e?style=for-the-badge" alt="Zero Mixins" />
+  <img src="https://img.shields.io/badge/Vulkan%20Safe-Zero%20Shaders-22c55e?style=for-the-badge" alt="26.4 Vulkan Safe" />
   <img src="https://img.shields.io/badge/License-MIT-94a3b8?style=for-the-badge" alt="MIT License" />
 </p>
 
@@ -48,8 +48,9 @@
 - **Honeycomb Waxing:** Craft any shield with 1 **Honeycomb** for 60s of active surfing (**-20% friction**, **-50% durability wear**, golden wax tooltip & shimmer). Preserves banner patterns, enchantments, and durability!
 - **Skill Moves:** Slope Cushion (up to **50% fall damage reduction** + horizontal speed boost), **360° Spin-Boost** (Left-Click), **Ramp Jump** (`Space` keeping 100% horizontal speed + 20% height), and **Mob Bowling** (2–4 hearts kinetic knockback).
 - **Water Hydroplaning:** Hit source or flowing water at `0.65+ b/t` to skim across the surface.
-- **Zero Mixins & Zero Custom Shaders:** 100% **26.4 Vulkan**, Sodium, and Iris compatible.
-- **10 Languages & Dynamic Foley:** 12 custom mono 44.1 kHz Vorbis `.ogg` effects + `en_us`, `tr_tr`, `de_de`, `es_es`, `fr_fr`, `pt_br`, `ru_ru`, `zh_cn`, `ja_jp`, `ko_kr`.
+- **Vulkan & Shader Safe:** 4 lightweight client-only animation Mixins, zero server Mixins, and zero custom shaders — 100% **26.4 Vulkan**, Sodium, and Iris compatible.
+- **10 Languages & Authentic Vanilla ASMR Foley:** Speed- and carve-reactive vanilla Minecraft Foley layering + 12 bundled `.ogg` fallback effects + `en_us`, `tr_tr`, `de_de`, `es_es`, `fr_fr`, `pt_br`, `ru_ru`, `zh_cn`, `ja_jp`, `ko_kr`.
+- **Alpine Test Course:** Run `/shieldslide track` (Singleplayer or Creative) to spawn a 228-block snow, Brittle Ice cave, stone stair, 6-skeleton bowling, and glacial lake hydroplane course.
 
 ---
 
@@ -64,12 +65,12 @@ $env:JAVA_HOME = "C:\path\to\jdk-25"
 
 All 6 release JARs are collected into `build/libs/`:
 
-- `shieldslide-0.1.0+1.21.1-fabric.jar`
-- `shieldslide-0.1.0+1.21.1-neoforge.jar`
-- `shieldslide-0.1.0+26.1.2-fabric.jar`
-- `shieldslide-0.1.0+26.1.2-neoforge.jar`
-- `shieldslide-0.1.0+26.4.1-fabric.jar`
-- `shieldslide-0.1.0+26.4.1-neoforge.jar`
+- `shieldslide-0.1.1+1.21.1-fabric.jar`
+- `shieldslide-0.1.1+1.21.1-neoforge.jar`
+- `shieldslide-0.1.1+26.1.2-fabric.jar`
+- `shieldslide-0.1.1+26.1.2-neoforge.jar`
+- `shieldslide-0.1.1+26.4.1-fabric.jar`
+- `shieldslide-0.1.1+26.4.1-neoforge.jar`
 
 Run unit tests and the JAR integrity audit:
 

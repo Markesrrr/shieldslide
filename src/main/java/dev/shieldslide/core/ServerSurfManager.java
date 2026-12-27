@@ -19,22 +19,16 @@ import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 //? if >=26.1 {
@@ -54,7 +48,7 @@ public final class ServerSurfManager {
 
     private static final int MOUNT_DURATION_TICKS = 4;
     private static final int SPIN_DURATION_TICKS = 12;
-    private static final int MAX_STALL_TICKS = 8;
+    private static final int MAX_STALL_TICKS = 16;
 
     private static final class SurfSession {
         SurfState state = SurfState.MOUNTING;
@@ -80,14 +74,16 @@ public final class ServerSurfManager {
         boolean onSlope = false;
         double vx = 0.0;
         double vz = 0.0;
+        double prevX = 0.0;
+        double prevZ = 0.0;
         final Map<UUID, Long> recentBowls = new HashMap<>();
         String lastDimension = "";
     }
 
     private final Map<UUID, SurfSession> sessions = new HashMap<>();
     private final Map<UUID, Long> lastTriggerTick = new HashMap<>();
-    private final BrittleIceScheduler brittleIce = new BrittleIceScheduler();
     private final Set<UUID> fallDamageGuard = new HashSet<>();
+    private final BrittleIceScheduler brittleIce = new BrittleIceScheduler();
 
     public void handleAction(ServerPlayer player, C2S_SurfActionPayload payload) {
         ShieldSlideConfig cfg = ShieldSlide.config();
@@ -121,7 +117,7 @@ public final class ServerSurfManager {
             return;
         }
         long now = getServerLevel(player).getGameTime();
-        if (now - lastTriggerTick.getOrDefault(player.getUUID(), -100L) < 8L) {
+        if (now - lastTriggerTick.getOrDefault(player.getUUID(), -100L) < 6L) {
             return;
         }
         if (player.isSpectator() || player.isPassenger() || player.getAbilities().flying || player.isFallFlying()) {
@@ -151,22 +147,26 @@ public final class ServerSurfManager {
         s.waxTicks = ShieldSlideComponents.getWaxTicks(stack);
         s.waxed = s.waxTicks > 0;
         s.lastDimension = getServerLevel(player).dimension().toString();
+        s.prevX = player.getX();
+        s.prevZ = player.getZ();
 
         Vec3 delta = player.getDeltaMovement();
         double initialHoriz = Math.hypot(delta.x, delta.z);
         double rad = Math.toRadians(yaw);
         double dirX = -Math.sin(rad);
         double dirZ = Math.cos(rad);
-        double launchSpeed = Math.max(initialHoriz, 0.34);
+        double launchSpeed = Math.max(initialHoriz, 0.38);
         s.vx = dirX * launchSpeed;
         s.vz = dirZ * launchSpeed;
         s.speed = launchSpeed;
 
         sessions.put(player.getUUID(), s);
         applyStepHeightModifier(player);
-        player.setPose(Pose.CROUCHING);
+        // Do NOT force Pose.CROUCHING — keeps full sled speed & ledge transitions!
+        // PlayerModelSurfMixin renders the crisp athletic surfing stance visually.
+        player.resetFallDistance();
 
-        // Give a crisp forward kick on mount
+        // Discrete launch impulse only (client predicts subsequent ticks smoothly)
         player.setDeltaMovement(s.vx, Math.max(delta.y, 0.08), s.vz);
         syncPlayerMotion(player);
         sendEffect(player, S2C_SurfEffectPayload.EFFECT_MOUNT, 1.0f);
@@ -179,9 +179,6 @@ public final class ServerSurfManager {
             return;
         }
         removeTransientModifiers(player);
-        if (player.isAlive() && player.getPose() == Pose.CROUCHING) {
-            player.setPose(Pose.STANDING);
-        }
         if (playEffect) {
             sendEffect(player, S2C_SurfEffectPayload.EFFECT_DISMOUNT, (float) s.speed);
         }
@@ -203,7 +200,7 @@ public final class ServerSurfManager {
         double rad = Math.toRadians(s.inputYaw);
         double dirX = -Math.sin(rad);
         double dirZ = Math.cos(rad);
-        double boostSpeed = Math.min(cfg.maxSpeedBlocksPerTick, Math.max(s.speed, 0.42) + SurfPhysicsMath.SPIN_BOOST_IMPULSE);
+        double boostSpeed = Math.min(cfg.maxSpeedBlocksPerTick, Math.max(s.speed, 0.44) + SurfPhysicsMath.SPIN_BOOST_IMPULSE);
         s.vx = dirX * boostSpeed;
         s.vz = dirZ * boostSpeed;
         s.speed = boostSpeed;
@@ -213,7 +210,7 @@ public final class ServerSurfManager {
         syncPlayerMotion(player);
 
         ServerLevel level = getServerLevel(player);
-        AABB box = player.getBoundingBox().inflate(2.2, 0.8, 2.2);
+        AABB box = player.getBoundingBox().inflate(2.4, 1.0, 2.4);
         List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != player && e.isAlive() && (e instanceof Enemy || e.getBbHeight() <= 2.1f));
         for (LivingEntity target : nearby) {
@@ -221,10 +218,10 @@ public final class ServerSurfManager {
             double len = Math.hypot(away.x, away.z);
             double nx = len > 1e-4 ? away.x / len : dirX;
             double nz = len > 1e-4 ? away.z / len : dirZ;
-            target.push(nx * 0.95, 0.36, nz * 0.95);
+            target.push(nx * 1.05, 0.42, nz * 1.05);
             syncMobMotion(target);
         }
-        level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.35, player.getZ(), 12, 0.65, 0.1, 0.65, 0.08);
+        level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.35, player.getZ(), 14, 0.70, 0.1, 0.70, 0.08);
         sendEffect(player, S2C_SurfEffectPayload.EFFECT_SPIN_BOOST, 1.0f);
         broadcastState(player, s);
     }
@@ -240,6 +237,7 @@ public final class ServerSurfManager {
         SurfPhysicsMath.RampJumpResult jr = SurfPhysicsMath.computeRampJump(s.vx, s.vz);
         player.setDeltaMovement(jr.vx(), jr.vy(), jr.vz());
         syncPlayerMotion(player);
+        player.resetFallDistance();
         s.state = SurfState.AIRBORNE_SURF;
         s.surface = SurfaceCategory.AIR;
         broadcastState(player, s);
@@ -265,9 +263,6 @@ public final class ServerSurfManager {
             }
             if (!cfg.enabled || !tickSession(player, s, cfg)) {
                 removeTransientModifiers(player);
-                if (player.isAlive() && player.getPose() == Pose.CROUCHING) {
-                    player.setPose(Pose.STANDING);
-                }
                 sendEffect(player, S2C_SurfEffectPayload.EFFECT_DISMOUNT, (float) s.speed);
                 broadcastIdleState(player, s.hand == InteractionHand.OFF_HAND);
                 it.remove();
@@ -301,43 +296,41 @@ public final class ServerSurfManager {
             s.state = SurfState.MOUNTING;
         }
 
-        // Keep surf pose clean (without forcing shiftKeyDown so Powder Snow glides!)
         if (player.isUsingItem() && player.getUsedItemHand() == s.hand) {
             player.stopUsingItem();
         }
-        if (player.getPose() != Pose.CROUCHING) {
-            player.setPose(Pose.CROUCHING);
+
+        // Measure actual player motion from position delta (harmonizes with client prediction -> ZERO rubberband!)
+        double dx = player.getX() - s.prevX;
+        double dz = player.getZ() - s.prevZ;
+        s.prevX = player.getX();
+        s.prevZ = player.getZ();
+        Vec3 dm = player.getDeltaMovement();
+        double actualVx = Math.hypot(dx, dz) > 0.01 ? dx : dm.x;
+        double actualVz = Math.hypot(dx, dz) > 0.01 ? dz : dm.z;
+        double actualSpeed = Math.hypot(actualVx, actualVz);
+
+        // Shared multi-point slope & surface sampling
+        SurfWorldSampler.GroundSample sample = SurfWorldSampler.sample(level, player, actualVx, actualVz);
+        SurfaceCategory category = sample.category();
+        s.onSlope = sample.onSlope();
+
+        // Reset fall distance continuously while carving snow, ice, water, or downhill slopes!
+        if (sample.onSlope()
+                || sample.inPowderSnow()
+                || category == SurfaceCategory.SNOW
+                || category == SurfaceCategory.ICE
+                || category == SurfaceCategory.BRITTLE_ICE
+                || category == SurfaceCategory.WATER) {
+            player.resetFallDistance();
+        }
+        if (sample.inPowderSnow()) {
+            player.setTicksFrozen(0);
         }
 
-        // Sample ground & slope ahead
-        BlockPos feetPos = player.blockPosition();
-        BlockPos belowPos = feetPos.below();
-        BlockState insideState = level.getBlockState(feetPos);
-        BlockState belowState = level.getBlockState(belowPos);
-        BlockPos surfacePos = isGroundCandidate(level, feetPos, insideState) ? feetPos : belowPos;
-        BlockState surfaceState = level.getBlockState(surfacePos);
-
-        boolean inPowderSnow = insideState.is(ShieldSlideTags.POWDER_SNOW_SURFACES)
-                || belowState.is(ShieldSlideTags.POWDER_SNOW_SURFACES);
-        boolean overWater = isWaterSurface(insideState, belowState);
-        SurfaceCategory category = classifySurface(level, insideState, belowState, player.onGround(), overWater, inPowderSnow);
-
-        // Compute heading direction for slope lookahead
-        double curLen = Math.hypot(s.vx, s.vz);
-        double lookRad = Math.toRadians(s.inputYaw);
-        double headX = curLen > 0.05 ? s.vx / curLen : -Math.sin(lookRad);
-        double headZ = curLen > 0.05 ? s.vz / curLen : Math.cos(lookRad);
-        BlockPos forwardPos = BlockPos.containing(player.getX() + headX * 0.95, player.getY() + 0.05, player.getZ() + headZ * 0.95);
-        boolean stairOrSlab = isStairOrSlab(insideState) || isStairOrSlab(belowState);
-        boolean stepDown = isEmptyCollision(level, forwardPos)
-                && isEmptyCollision(level, forwardPos.below())
-                && !isEmptyCollision(level, forwardPos.below(2));
-        boolean uphillStep = !isEmptyCollision(level, forwardPos) && isEmptyCollision(level, forwardPos.above());
-        s.onSlope = stairOrSlab || stepDown;
-
-        // Water hydroplaning logic
+        // Water hydroplaning validation
         if (category == SurfaceCategory.WATER) {
-            if (!cfg.enableHydroplaning || !SurfPhysicsMath.canHydroplane(s.speed, s.hydroplaneTicks)) {
+            if (!cfg.enableHydroplaning || !SurfPhysicsMath.canHydroplane(actualSpeed, s.hydroplaneTicks)) {
                 return false;
             }
             s.hydroplaneTicks++;
@@ -350,21 +343,51 @@ public final class ServerSurfManager {
             return false;
         }
 
-        // Brake surfaces immediately lock and toss the player slightly forward
-        if (category == SurfaceCategory.BRAKE && (player.onGround() || !insideState.getCollisionShape(level, feetPos).isEmpty() || insideState.is(ShieldSlideTags.BRAKE_SURFACES))) {
-            Vec3 toss = new Vec3(headX * 0.36, 0.24, headZ * 0.36);
-            player.setDeltaMovement(toss);
+        // Brake surfaces (soul sand / honey / cobweb) lock and toss player forward
+        if (category == SurfaceCategory.BRAKE && player.onGround()) {
+            double rad = Math.toRadians(s.inputYaw);
+            double hx = actualSpeed > 0.05 ? actualVx / actualSpeed : -Math.sin(rad);
+            double hz = actualSpeed > 0.05 ? actualVz / actualSpeed : Math.cos(rad);
+            player.setDeltaMovement(hx * 0.36, 0.24, hz * 0.36);
             syncPlayerMotion(player);
             sendEffect(player, S2C_SurfEffectPayload.EFFECT_BRAKE_TOSS, 1.0f);
             return false;
         }
 
-        // Update surf state
+        // Anti-cheat hard speed cap ONLY if client drastically exceeds allowed cap
+        double maxAllowed = cfg.maxSpeedBlocksPerTick + 0.28;
+        if (actualSpeed > maxAllowed) {
+            double scale = cfg.maxSpeedBlocksPerTick / actualSpeed;
+            actualVx *= scale;
+            actualVz *= scale;
+            actualSpeed = cfg.maxSpeedBlocksPerTick;
+            player.setDeltaMovement(actualVx, dm.y, actualVz);
+            syncPlayerMotion(player);
+        }
+
+        s.vx = actualVx;
+        s.vz = actualVz;
+        s.speed = actualSpeed;
+        s.surface = category;
+
         if (s.mountTicks == 0) {
-            s.state = (player.onGround() || inPowderSnow || category == SurfaceCategory.WATER)
+            s.state = (player.onGround() || sample.inPowderSnow() || category == SurfaceCategory.WATER)
                     ? SurfState.SURFING
                     : SurfState.AIRBORNE_SURF;
         }
+
+        // Compute synced visual lean & slope pitch
+        boolean wetRain = player.onGround() && level.isRainingAt(player.blockPosition());
+        SurfPhysicsMath.PhysicsStepResult vis = SurfPhysicsMath.step(new SurfPhysicsMath.PhysicsStepInput(
+                s.vx, s.vz, s.inputYaw, s.inputStrafe,
+                category, sample.onSlope(), sample.uphillStep(),
+                s.waxed, wetRain,
+                cfg.maxSpeedBlocksPerTick, cfg.waxFrictionMultiplier,
+                s.inputForward, sample.slopeDrop()
+        ));
+        s.carving = vis.carving();
+        s.carveRoll = vis.carveRollDeg();
+        s.slopePitch = (float) SurfPhysicsMath.clamp(sample.slopeDrop() * 20.0, -14.0, 28.0);
 
         // Wax tick countdown (active surfing only)
         if (s.waxTicks > 0) {
@@ -378,46 +401,7 @@ public final class ServerSurfManager {
             s.waxed = false;
         }
 
-        boolean wetRain = player.onGround() && level.isRainingAt(feetPos);
-        SurfPhysicsMath.PhysicsStepResult step = SurfPhysicsMath.step(new SurfPhysicsMath.PhysicsStepInput(
-                s.vx, s.vz, s.inputYaw, s.inputStrafe,
-                category, s.onSlope, uphillStep,
-                s.waxed, wetRain,
-                cfg.maxSpeedBlocksPerTick, cfg.waxFrictionMultiplier
-        ));
-
-        s.vx = step.newVx();
-        s.vz = step.newVz();
-        s.speed = step.speed();
-        s.surface = category;
-        s.carving = step.carving();
-        s.carveRoll = step.carveRollDeg();
-        s.slopePitch = s.onSlope ? 18.0f : (uphillStep ? -10.0f : 0.0f);
-
-        Vec3 curDelta = player.getDeltaMovement();
-        double newVy = curDelta.y;
-        if (inPowderSnow) {
-            double topY = (insideState.is(ShieldSlideTags.POWDER_SNOW_SURFACES) ? feetPos.getY() : belowPos.getY()) + 1.0;
-            if (player.getY() < topY) {
-                player.setPos(player.getX(), topY, player.getZ());
-            }
-            newVy = Math.max(0.0, newVy);
-            player.setTicksFrozen(0);
-        } else if (category == SurfaceCategory.WATER) {
-            double waterTopY = (insideState.getFluidState().is(FluidTags.WATER) ? feetPos.getY() : belowPos.getY()) + 0.96;
-            if (player.getY() < waterTopY) {
-                newVy = Math.max(0.11, newVy);
-            } else {
-                newVy = Math.min(newVy, 0.03);
-            }
-        } else if (s.onSlope && newVy <= 0.05 && newVy > -0.6) {
-            newVy = step.downwardSnap();
-        }
-
-        player.setDeltaMovement(s.vx, newVy, s.vz);
-        syncPlayerMotion(player);
-
-        // Subtle vanilla FOV response on Fabric/NeoForge via transient modifier
+        // Subtle vanilla FOV response via transient modifier
         if (cfg.enableDynamicFov) {
             applyFovModifier(player, s.speed);
         } else {
@@ -425,8 +409,9 @@ public final class ServerSurfManager {
         }
 
         // 26.4 Brittle Ice delayed cracking
-        if (cfg.enableBrittleIceCrack && category == SurfaceCategory.BRITTLE_ICE && s.speed >= 0.30) {
-            BlockPos brittlePos = insideState.is(ShieldSlideTags.BRITTLE_ICE) ? feetPos : belowPos;
+        if (cfg.enableBrittleIceCrack && category == SurfaceCategory.BRITTLE_ICE && s.speed >= 0.25) {
+            BlockPos feetPos = player.blockPosition();
+            BlockPos brittlePos = level.getBlockState(feetPos).is(ShieldSlideTags.BRITTLE_ICE) ? feetPos : feetPos.below();
             brittleIce.schedule(level, brittlePos, cfg.brittleIceBreakDelayTicks);
         }
 
@@ -447,8 +432,8 @@ public final class ServerSurfManager {
             handleMobBowling(level, player, s, shield, cfg);
         }
 
-        // Stall / wall-hit auto dismount
-        if (s.activeTicks > 10 && (player.horizontalCollision || s.speed < SurfPhysicsMath.DISMOUNT_SPEED_THRESHOLD)) {
+        // Auto-dismount ONLY after sustained standstill (grazing walls deflects smoothly!)
+        if (s.activeTicks > 18 && s.speed < SurfPhysicsMath.DISMOUNT_SPEED_THRESHOLD) {
             s.stallTicks++;
             if (s.stallTicks >= MAX_STALL_TICKS) {
                 return false;
@@ -469,7 +454,7 @@ public final class ServerSurfManager {
     private void handleMobBowling(ServerLevel level, ServerPlayer player, SurfSession s, ItemStack shield, ShieldSlideConfig cfg) {
         long now = level.getGameTime();
         s.recentBowls.entrySet().removeIf(e -> now - e.getValue() > 20L);
-        AABB box = player.getBoundingBox().inflate(0.55, 0.25, 0.55);
+        AABB box = player.getBoundingBox().inflate(0.60, 0.30, 0.60);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != player && e.isAlive() && !e.isInvulnerable());
         if (targets.isEmpty()) {
@@ -491,9 +476,9 @@ public final class ServerSurfManager {
             double sideZ = s.vx / len;
             double sign = ((target.getId() & 1) == 0) ? 1.0 : -1.0;
             target.push(
-                    (s.vx / len) * bowl.knockback() * 0.75 + sideX * 0.55 * sign,
-                    0.42,
-                    (s.vz / len) * bowl.knockback() * 0.75 + sideZ * 0.55 * sign
+                    (s.vx / len) * bowl.knockback() * 0.80 + sideX * 0.60 * sign,
+                    0.44,
+                    (s.vz / len) * bowl.knockback() * 0.80 + sideZ * 0.60 * sign
             );
             syncMobMotion(target);
             if (!player.isCreative() && bowl.durabilityCost() > 0) {
@@ -504,7 +489,7 @@ public final class ServerSurfManager {
     }
 
     /**
-     * Used on NeoForge LivingFallEvent. Returns modified damage multiplier and applies kinetic surge.
+     * Used on NeoForge LivingFallEvent. Re-samples actual landing zone so snow/ice/slopes absorb falls cleanly.
      */
     public float handleNeoForgeFall(Player player, double fallDistance, float rawDamageMul) {
         if (!(player instanceof ServerPlayer serverPlayer)) {
@@ -514,18 +499,25 @@ public final class ServerSurfManager {
         if (s == null || !s.state.isActive()) {
             return rawDamageMul;
         }
+        ServerLevel level = getServerLevel(serverPlayer);
+        boolean cushioned = s.onSlope || SurfWorldSampler.isCushionedLanding(level, serverPlayer.blockPosition());
         ShieldSlideConfig cfg = ShieldSlide.config();
         float estimatedDamage = (float) Math.max(0.0, fallDistance - 3.0) * rawDamageMul;
         SurfPhysicsMath.FallCushionResult cushion = SurfPhysicsMath.computeSlopeFall(
-                fallDistance, estimatedDamage, s.onSlope, true, cfg.slopeFallReduction, cfg.flatFallReduction);
+                fallDistance, estimatedDamage, cushioned, true, cfg.slopeFallReduction, cfg.flatFallReduction);
         if (cushion.kineticHorizontalBoost() > 0.0) {
             applyKineticSurge(serverPlayer, s, cushion.kineticHorizontalBoost(), cfg.maxSpeedBlocksPerTick);
         }
-        return rawDamageMul * cushion.damageMultiplier();
+        float outMul = rawDamageMul * cushion.damageMultiplier();
+        if (estimatedDamage * cushion.damageMultiplier() < 1.0f) {
+            serverPlayer.resetFallDistance();
+            return 0.0f;
+        }
+        return outMul;
     }
 
     /**
-     * Used on Fabric ServerLivingEntityEvents.ALLOW_DAMAGE. Re-applies reduced fall damage safely.
+     * Used on Fabric ServerLivingEntityEvents.ALLOW_DAMAGE. Cancels cushioned slope/snow/ice falls cleanly.
      */
     public boolean allowFabricDamage(LivingEntity entity, DamageSource source, float amount) {
         if (!(entity instanceof ServerPlayer player)) {
@@ -540,26 +532,28 @@ public final class ServerSurfManager {
         }
         ServerLevel level = getServerLevel(player);
         if (!source.is(net.minecraft.tags.DamageTypeTags.IS_FALL)) {
-            // Taking combat/environmental knockback dismounts surfing
-            if (amount >= 2.0f) {
+            if (amount >= 3.0f) {
                 stopSurf(player, true);
             }
             return true;
         }
+        boolean cushioned = s.onSlope || SurfWorldSampler.isCushionedLanding(level, player.blockPosition());
         ShieldSlideConfig cfg = ShieldSlide.config();
-        double fallDist = getFallDistance(player);
+        double fallDist = Math.max(player.fallDistance, amount + 3.0);
         SurfPhysicsMath.FallCushionResult cushion = SurfPhysicsMath.computeSlopeFall(
-                fallDist, amount, s.onSlope, true, cfg.slopeFallReduction, cfg.flatFallReduction);
+                fallDist, amount, cushioned, true, cfg.slopeFallReduction, cfg.flatFallReduction);
         if (cushion.kineticHorizontalBoost() > 0.0) {
             applyKineticSurge(player, s, cushion.kineticHorizontalBoost(), cfg.maxSpeedBlocksPerTick);
         }
         float reduced = amount * cushion.damageMultiplier();
+        if (reduced < 1.0f) {
+            player.resetFallDistance();
+            return false;
+        }
         if (reduced < amount) {
             fallDamageGuard.add(player.getUUID());
             try {
-                if (reduced >= 0.5f) {
-                    hurtEntity(level, player, source, reduced);
-                }
+                hurtEntity(level, player, source, reduced);
             } finally {
                 fallDamageGuard.remove(player.getUUID());
             }
@@ -588,76 +582,11 @@ public final class ServerSurfManager {
         removeTransientModifiers(player);
     }
 
-    private static SurfaceCategory classifySurface(
-            ServerLevel level,
-            BlockState inside,
-            BlockState below,
-            boolean onGround,
-            boolean overWater,
-            boolean inPowderSnow
-    ) {
-        if (inPowderSnow) {
-            return SurfaceCategory.SNOW;
-        }
-        if (inside.is(ShieldSlideTags.BRAKE_SURFACES) || below.is(ShieldSlideTags.BRAKE_SURFACES)) {
-            return SurfaceCategory.BRAKE;
-        }
-        if (overWater && !onGround) {
-            return SurfaceCategory.WATER;
-        }
-        if (!onGround) {
-            return SurfaceCategory.AIR;
-        }
-        BlockState check = isGroundCandidate(level, BlockPos.ZERO, inside) ? inside : below;
-        if (check.is(ShieldSlideTags.BRITTLE_ICE) || below.is(ShieldSlideTags.BRITTLE_ICE)) {
-            return SurfaceCategory.BRITTLE_ICE;
-        }
-        if (check.is(ShieldSlideTags.ICE_SURFACES) || below.is(ShieldSlideTags.ICE_SURFACES)) {
-            return SurfaceCategory.ICE;
-        }
-        if (check.is(ShieldSlideTags.SNOW_SURFACES) || below.is(ShieldSlideTags.SNOW_SURFACES)) {
-            return SurfaceCategory.SNOW;
-        }
-        if (check.is(ShieldSlideTags.MUD_SURFACES) || below.is(ShieldSlideTags.MUD_SURFACES)) {
-            return SurfaceCategory.MUD_WET;
-        }
-        if (check.is(ShieldSlideTags.HARD_SURFACES) || below.is(ShieldSlideTags.HARD_SURFACES)) {
-            return SurfaceCategory.HARD;
-        }
-        if (check.is(ShieldSlideTags.SOFT_SURFACES) || below.is(ShieldSlideTags.SOFT_SURFACES)) {
-            return SurfaceCategory.SOFT;
-        }
-        return SurfaceCategory.SOFT;
-    }
-
-    private static boolean isGroundCandidate(ServerLevel level, BlockPos pos, BlockState state) {
-        return state.is(ShieldSlideTags.BRITTLE_ICE)
-                || state.is(ShieldSlideTags.ICE_SURFACES)
-                || state.is(ShieldSlideTags.SNOW_SURFACES)
-                || state.is(ShieldSlideTags.BRAKE_SURFACES)
-                || isStairOrSlab(state);
-    }
-
-    private static boolean isWaterSurface(BlockState inside, BlockState below) {
-        return inside.getFluidState().is(FluidTags.WATER) || below.getFluidState().is(FluidTags.WATER);
-    }
-
-    private static boolean isStairOrSlab(BlockState state) {
-        return state.getBlock() instanceof StairBlock
-                || state.getBlock() instanceof SlabBlock
-                || state.is(BlockTags.STAIRS)
-                || state.is(BlockTags.SLABS);
-    }
-
-    private static boolean isEmptyCollision(ServerLevel level, BlockPos pos) {
-        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
-    }
-
     private static void applyStepHeightModifier(ServerPlayer player) {
         AttributeInstance attr = player.getAttribute(Attributes.STEP_HEIGHT);
         if (attr != null) {
             attr.addOrUpdateTransientModifier(new AttributeModifier(
-                    STEP_HEIGHT_MOD_ID, 0.55, AttributeModifier.Operation.ADD_VALUE));
+                    STEP_HEIGHT_MOD_ID, 0.65, AttributeModifier.Operation.ADD_VALUE));
         }
     }
 
@@ -747,10 +676,6 @@ public final class ServerSurfManager {
         //?} else {
         /*mob.hurtMarked = true;
         *///?}
-    }
-
-    private static double getFallDistance(Player player) {
-        return player.fallDistance;
     }
 
     private static ServerLevel getServerLevel(ServerPlayer player) {

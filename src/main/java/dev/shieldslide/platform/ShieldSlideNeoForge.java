@@ -2,6 +2,7 @@
 /*package dev.shieldslide.platform;
 
 import dev.shieldslide.ShieldSlide;
+import dev.shieldslide.core.TestTrackBuilder;
 import dev.shieldslide.item.ShieldSlideComponents;
 import dev.shieldslide.network.C2S_SurfActionPayload;
 import dev.shieldslide.network.S2C_SurfEffectPayload;
@@ -18,6 +19,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -51,6 +53,7 @@ public final class ShieldSlideNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onServerTickPost);
         NeoForge.EVENT_BUS.addListener(this::onLivingFall);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
 
         ShieldSlide.init(FMLPaths.CONFIGDIR.get(), new ShieldSlide.PacketBroadcaster() {
             @Override
@@ -104,6 +107,10 @@ public final class ShieldSlideNeoForge {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             ShieldSlide.surfManager().onPlayerDisconnect(serverPlayer);
         }
+    }
+
+    private void onRegisterCommands(RegisterCommandsEvent event) {
+        TestTrackBuilder.register(event.getDispatcher());
     }
 }
 *///?}

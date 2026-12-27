@@ -1,23 +1,28 @@
 package dev.shieldslide.core;
 
 public final class SurfPhysicsMath {
-    public static final double BASE_SURF_SPEED = 0.78;
-    public static final double SLOPE_ACCEL = 0.065;
-    public static final double DOWNWARD_SNAP = -0.35;
-    public static final double TURN_RATE_RAD = 0.08;
-    public static final double CARVE_ANGLE_THRESHOLD = 0.035;
-    public static final double CARVE_SPEED_TRIM = 0.96;
+    public static final double BASE_SURF_SPEED = 0.92;
+    public static final double SLOPE_ACCEL = 0.044;
+    public static final double SLOPE_DROP_ACCEL = 0.030;
+    public static final double DOWNWARD_SNAP = -0.26;
+    public static final double TURN_RATE_RAD = 0.12;
+    public static final double AIR_TURN_RATE_RAD = 0.042;
+    public static final double CARVE_ANGLE_THRESHOLD = 0.04;
+    public static final double CARVE_SPEED_TRIM = 0.975;
+    public static final double FORWARD_TUCK_PUSH = 0.018;
+    public static final double BRAKE_INPUT_DRAG = 0.87;
     public static final double RAIN_FRICTION_FACTOR = 0.75;
-    public static final double UPHILL_DRAG_FACTOR = 0.88;
-    public static final double MAX_CARVE_ROLL_DEG = 6.0;
+    public static final double UPHILL_DRAG_FACTOR = 0.90;
+    public static final double MAX_CARVE_ROLL_DEG = 8.0;
     public static final double HYDROPLANE_ENTER_SPEED = 0.65;
     public static final double HYDROPLANE_CONTINUE_SPEED = 0.38;
     public static final int HYDROPLANE_MAX_TICKS = 14;
     public static final double BOWLING_MIN_SPEED = 0.55;
     public static final double VANILLA_JUMP_VY = 0.42;
-    public static final double RAMP_JUMP_VY = VANILLA_JUMP_VY * 1.20;
+    public static final double RAMP_JUMP_VY = VANILLA_JUMP_VY * 1.25;
     public static final double SPIN_BOOST_IMPULSE = 0.16;
-    public static final double DISMOUNT_SPEED_THRESHOLD = 0.08;
+    public static final double DISMOUNT_SPEED_THRESHOLD = 0.06;
+    public static final double SAFE_SLOPE_FALL_DISTANCE = 24.0;
 
     private SurfPhysicsMath() {
     }
@@ -33,8 +38,26 @@ public final class SurfPhysicsMath {
             boolean waxed,
             boolean wetRain,
             double maxSpeedCap,
-            double waxFrictionMul
+            double waxFrictionMul,
+            float forwardInput,
+            double slopeDrop
     ) {
+        public PhysicsStepInput(
+                double vx,
+                double vz,
+                float yawDeg,
+                float strafeInput,
+                SurfaceCategory surface,
+                boolean onSlope,
+                boolean uphillStep,
+                boolean waxed,
+                boolean wetRain,
+                double maxSpeedCap,
+                double waxFrictionMul
+        ) {
+            this(vx, vz, yawDeg, strafeInput, surface, onSlope, uphillStep, waxed, wetRain,
+                    maxSpeedCap, waxFrictionMul, 0.0f, onSlope ? 1.0 : 0.0);
+        }
     }
 
     public record PhysicsStepResult(
@@ -74,15 +97,18 @@ public final class SurfPhysicsMath {
         // Minecraft yaw: forward = (-sin(yaw), cos(yaw))
         double forwardX = -Math.sin(lookRad);
         double forwardZ = Math.cos(lookRad);
-        double targetAngle = Math.atan2(forwardZ, forwardX) + Math.toRadians(-in.strafeInput * 28.0);
+        double targetAngle = Math.atan2(forwardZ, forwardX) + Math.toRadians(in.strafeInput * 44.0);
 
         double curAngle = speed > 1e-4 ? Math.atan2(in.vz, in.vx) : targetAngle;
         double deltaAngle = wrapRadians(targetAngle - curAngle);
-        double maxTurn = Math.max(-TURN_RATE_RAD, Math.min(TURN_RATE_RAD, deltaAngle));
+        double turnLimit = in.surface == SurfaceCategory.AIR ? AIR_TURN_RATE_RAD : TURN_RATE_RAD;
+        double maxTurn = Math.max(-turnLimit, Math.min(turnLimit, deltaAngle));
         double newAngle = curAngle + maxTurn;
 
-        boolean carving = speed > 0.22 && Math.abs(deltaAngle) > CARVE_ANGLE_THRESHOLD;
-        double rollTarget = clamp(-deltaAngle * 22.0, -MAX_CARVE_ROLL_DEG, MAX_CARVE_ROLL_DEG);
+        boolean braking = in.forwardInput < -0.1f;
+        boolean tucking = in.forwardInput > 0.1f;
+        boolean carving = (speed > 0.22 && Math.abs(deltaAngle) > CARVE_ANGLE_THRESHOLD) || (braking && speed > 0.18);
+        double rollTarget = clamp(deltaAngle * 26.0, -MAX_CARVE_ROLL_DEG, MAX_CARVE_ROLL_DEG);
         if (speed < 0.15) {
             rollTarget = 0.0;
         }
@@ -91,13 +117,21 @@ public final class SurfPhysicsMath {
         if (in.waxed) {
             effFriction *= in.waxFrictionMul;
         }
+        if (tucking) {
+            effFriction *= 0.90;
+        }
         if (in.wetRain && (in.surface == SurfaceCategory.SOFT || in.surface == SurfaceCategory.HARD)) {
             effFriction *= RAIN_FRICTION_FACTOR;
         }
         effFriction = clamp(effFriction, 0.0, 0.95);
 
         double newSpeed = speed * (1.0 - effFriction);
-        if (carving) {
+        if (tucking && in.surface != SurfaceCategory.AIR && in.surface != SurfaceCategory.BRAKE) {
+            newSpeed += FORWARD_TUCK_PUSH;
+        }
+        if (braking) {
+            newSpeed *= BRAKE_INPUT_DRAG;
+        } else if (carving) {
             newSpeed *= CARVE_SPEED_TRIM;
         }
         if (in.uphillStep) {
@@ -111,8 +145,10 @@ public final class SurfPhysicsMath {
         if (in.onSlope && in.surface != SurfaceCategory.BRAKE) {
             double slopeDirX = Math.cos(newAngle);
             double slopeDirZ = Math.sin(newAngle);
-            vx += slopeDirX * SLOPE_ACCEL;
-            vz += slopeDirZ * SLOPE_ACCEL;
+            double dropFactor = clamp(in.slopeDrop, 0.0, 2.5);
+            double accel = SLOPE_ACCEL + SLOPE_DROP_ACCEL * dropFactor;
+            vx += slopeDirX * accel;
+            vz += slopeDirZ * accel;
             downwardSnap = DOWNWARD_SNAP;
         }
 
@@ -151,9 +187,11 @@ public final class SurfPhysicsMath {
             return new FallCushionResult(1.0f, 0.0);
         }
         if (onSlope) {
-            float mul = (float) clamp(1.0 - slopeReduction, 0.0, 1.0);
-            double boost = Math.min(0.45, Math.max(0.0, (fallDistance - 2.0) * 0.035));
-            return new FallCushionResult(mul, boost);
+            double boost = Math.min(0.55, Math.max(0.0, (fallDistance - 2.0) * 0.04));
+            if (fallDistance <= SAFE_SLOPE_FALL_DISTANCE) {
+                return new FallCushionResult(0.0f, boost);
+            }
+            return new FallCushionResult(0.15f, boost);
         }
         float mul = (float) clamp(1.0 - flatReduction, 0.0, 1.0);
         return new FallCushionResult(mul, 0.0);

@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.shieldslide.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PlayerModelSurfMixin",
+    "PlayerSurfSpinMixin",
+    "HideSurfShieldInHandMixin",
+    "FirstPersonSurfHandMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

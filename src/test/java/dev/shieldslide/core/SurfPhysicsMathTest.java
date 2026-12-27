@@ -62,8 +62,18 @@ class SurfPhysicsMathTest {
                 0.0, 0.80, 65.0f, 1.0f, SurfaceCategory.ICE, false, false, false, false, 1.45, 0.80));
 
         assertTrue(carve.carving());
+        assertTrue(carve.carveRollDeg() > 0.0f, "Right carve must produce positive carve roll matching strafeInput");
         assertTrue(carve.speed() < straight.speed());
         assertTrue(Math.abs(carve.carveRollDeg()) <= SurfPhysicsMath.MAX_CARVE_ROLL_DEG + 1e-4);
+    }
+
+    @Test
+    void airborneTurningIsGentlerThanGroundCarving() {
+        SurfPhysicsMath.PhysicsStepResult ground = SurfPhysicsMath.step(new SurfPhysicsMath.PhysicsStepInput(
+                0.0, 0.80, 0.0f, 1.0f, SurfaceCategory.SNOW, false, false, false, false, 1.45, 0.80));
+        SurfPhysicsMath.PhysicsStepResult air = SurfPhysicsMath.step(new SurfPhysicsMath.PhysicsStepInput(
+                0.0, 0.80, 0.0f, 1.0f, SurfaceCategory.AIR, false, false, false, false, 1.45, 0.80));
+        assertTrue(Math.abs(air.newVx()) < Math.abs(ground.newVx()), "Airborne turn rate must be gentler than ground carving");
     }
 
     @Test
@@ -77,8 +87,12 @@ class SurfPhysicsMathTest {
     @Test
     void slopeFallCushionVsFlat() {
         SurfPhysicsMath.FallCushionResult slope = SurfPhysicsMath.computeSlopeFall(10.0, 7.0f, true, true, 0.50, 0.15);
-        assertEquals(0.50f, slope.damageMultiplier(), 1e-5);
+        assertEquals(0.0f, slope.damageMultiplier(), 1e-5);
         assertTrue(slope.kineticHorizontalBoost() > 0.0);
+
+        SurfPhysicsMath.FallCushionResult hugeSlope = SurfPhysicsMath.computeSlopeFall(30.0, 27.0f, true, true, 0.50, 0.15);
+        assertEquals(0.15f, hugeSlope.damageMultiplier(), 1e-5);
+        assertTrue(hugeSlope.kineticHorizontalBoost() > 0.0);
 
         SurfPhysicsMath.FallCushionResult flat = SurfPhysicsMath.computeSlopeFall(10.0, 7.0f, false, true, 0.50, 0.15);
         assertEquals(0.85f, flat.damageMultiplier(), 1e-5);
@@ -93,7 +107,7 @@ class SurfPhysicsMathTest {
         SurfPhysicsMath.RampJumpResult jr = SurfPhysicsMath.computeRampJump(0.75, -0.45);
         assertEquals(0.75, jr.vx(), 1e-6);
         assertEquals(-0.45, jr.vz(), 1e-6);
-        assertEquals(SurfPhysicsMath.VANILLA_JUMP_VY * 1.20, jr.vy(), 1e-5);
+        assertEquals(SurfPhysicsMath.VANILLA_JUMP_VY * 1.25, jr.vy(), 1e-5);
     }
 
     @Test
@@ -103,6 +117,17 @@ class SurfPhysicsMathTest {
         assertTrue(SurfPhysicsMath.canHydroplane(0.45, 8));
         assertFalse(SurfPhysicsMath.canHydroplane(0.30, 8));
         assertFalse(SurfPhysicsMath.canHydroplane(0.90, 15));
+    }
+
+    @Test
+    void strafeSteersInCorrectDirectionWhenFacingSouth() {
+        SurfPhysicsMath.PhysicsStepResult right = SurfPhysicsMath.step(new SurfPhysicsMath.PhysicsStepInput(
+                0.0, 0.80, 0.0f, 1.0f, SurfaceCategory.ICE, false, false, false, false, 1.45, 0.80));
+        SurfPhysicsMath.PhysicsStepResult left = SurfPhysicsMath.step(new SurfPhysicsMath.PhysicsStepInput(
+                0.0, 0.80, 0.0f, -1.0f, SurfaceCategory.ICE, false, false, false, false, 1.45, 0.80));
+
+        assertTrue(right.newVx() < 0.0, "Pressing D (+1) facing South (+Z) must steer right (-X)");
+        assertTrue(left.newVx() > 0.0, "Pressing A (-1) facing South (+Z) must steer left (+X)");
     }
 
     @Test

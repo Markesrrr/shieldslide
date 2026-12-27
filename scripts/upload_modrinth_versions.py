@@ -23,54 +23,54 @@ API_URL = "https://api.modrinth.com/v2/version"
 
 RELEASES = [
     {
-        "file": "shieldslide-0.1.0+26.4.1-fabric.jar",
-        "version_number": "0.1.0+26.4.1-fabric",
-        "name": "ShieldSlide 0.1.0 (Fabric 26.4.x)",
+        "file": "shieldslide-0.1.1+26.4.1-fabric.jar",
+        "version_number": "0.1.1+26.4.1-fabric",
+        "name": "ShieldSlide 0.1.1 (Fabric 26.4.x)",
         "game_versions": ["26.4", "26.4.1"],
         "loaders": ["fabric"],
         "featured": True,
         "fabric_api": True,
     },
     {
-        "file": "shieldslide-0.1.0+26.4.1-neoforge.jar",
-        "version_number": "0.1.0+26.4.1-neoforge",
-        "name": "ShieldSlide 0.1.0 (NeoForge 26.4.x)",
+        "file": "shieldslide-0.1.1+26.4.1-neoforge.jar",
+        "version_number": "0.1.1+26.4.1-neoforge",
+        "name": "ShieldSlide 0.1.1 (NeoForge 26.4.x)",
         "game_versions": ["26.4", "26.4.1"],
         "loaders": ["neoforge"],
         "featured": True,
         "fabric_api": False,
     },
     {
-        "file": "shieldslide-0.1.0+26.1.2-fabric.jar",
-        "version_number": "0.1.0+26.1.2-fabric",
-        "name": "ShieldSlide 0.1.0 (Fabric 26.1.x)",
+        "file": "shieldslide-0.1.1+26.1.2-fabric.jar",
+        "version_number": "0.1.1+26.1.2-fabric",
+        "name": "ShieldSlide 0.1.1 (Fabric 26.1.x)",
         "game_versions": ["26.1", "26.1.1", "26.1.2"],
         "loaders": ["fabric"],
         "featured": False,
         "fabric_api": True,
     },
     {
-        "file": "shieldslide-0.1.0+26.1.2-neoforge.jar",
-        "version_number": "0.1.0+26.1.2-neoforge",
-        "name": "ShieldSlide 0.1.0 (NeoForge 26.1.x)",
+        "file": "shieldslide-0.1.1+26.1.2-neoforge.jar",
+        "version_number": "0.1.1+26.1.2-neoforge",
+        "name": "ShieldSlide 0.1.1 (NeoForge 26.1.x)",
         "game_versions": ["26.1", "26.1.1", "26.1.2"],
         "loaders": ["neoforge"],
         "featured": False,
         "fabric_api": False,
     },
     {
-        "file": "shieldslide-0.1.0+1.21.1-fabric.jar",
-        "version_number": "0.1.0+1.21.1-fabric",
-        "name": "ShieldSlide 0.1.0 (Fabric 1.21.1)",
+        "file": "shieldslide-0.1.1+1.21.1-fabric.jar",
+        "version_number": "0.1.1+1.21.1-fabric",
+        "name": "ShieldSlide 0.1.1 (Fabric 1.21.1)",
         "game_versions": ["1.21.1"],
         "loaders": ["fabric"],
         "featured": False,
         "fabric_api": True,
     },
     {
-        "file": "shieldslide-0.1.0+1.21.1-neoforge.jar",
-        "version_number": "0.1.0+1.21.1-neoforge",
-        "name": "ShieldSlide 0.1.0 (NeoForge 1.21.1)",
+        "file": "shieldslide-0.1.1+1.21.1-neoforge.jar",
+        "version_number": "0.1.1+1.21.1-neoforge",
+        "name": "ShieldSlide 0.1.1 (NeoForge 1.21.1)",
         "game_versions": ["1.21.1"],
         "loaders": ["neoforge"],
         "featured": False,
@@ -109,7 +109,7 @@ def build_multipart(data_json: dict, jar_path: Path) -> tuple[bytes, str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Upload ShieldSlide 0.1.0 JARs to Modrinth API v2.")
+    parser = argparse.ArgumentParser(description="Upload ShieldSlide 0.1.1 JARs to Modrinth API v2.")
     parser.add_argument("--project-id", default="shieldslide", help="Modrinth project ID or slug (default: shieldslide)")
     parser.add_argument("--jars-dir", default=str(JARS_DIR), help="Directory containing the 6 release JARs")
     parser.add_argument("--execute", action="store_true", help="Actually POST versions to Modrinth API")
@@ -160,7 +160,7 @@ def main() -> None:
             headers={
                 "Authorization": token,
                 "Content-Type": content_type,
-                "User-Agent": "ShieldSlide-Release-Uploader/0.1.0",
+                "User-Agent": "ShieldSlide-Release-Uploader/0.1.1",
             },
         )
         try:

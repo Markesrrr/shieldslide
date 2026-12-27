@@ -17,12 +17,12 @@ MR_DIR = ROOT / "modrinth-ready"
 ICON_SRC = ROOT / "src" / "main" / "resources" / "assets" / "shieldslide" / "icon.png"
 
 JARS = [
-    "shieldslide-0.1.0+1.21.1-fabric.jar",
-    "shieldslide-0.1.0+1.21.1-neoforge.jar",
-    "shieldslide-0.1.0+26.1.2-fabric.jar",
-    "shieldslide-0.1.0+26.1.2-neoforge.jar",
-    "shieldslide-0.1.0+26.4.1-fabric.jar",
-    "shieldslide-0.1.0+26.4.1-neoforge.jar",
+    "shieldslide-0.1.1+1.21.1-fabric.jar",
+    "shieldslide-0.1.1+1.21.1-neoforge.jar",
+    "shieldslide-0.1.1+26.1.2-fabric.jar",
+    "shieldslide-0.1.1+26.1.2-neoforge.jar",
+    "shieldslide-0.1.1+26.4.1-fabric.jar",
+    "shieldslide-0.1.1+26.4.1-neoforge.jar",
 ]
 
 MAX_GALLERY_BYTES = 900_000
@@ -66,7 +66,7 @@ def zip_dir(src_dir: Path, out_zip: Path) -> None:
 
 def main() -> None:
     # Verify summary length < 200 chars
-    summary = "Flip any vanilla or modded shield beneath your feet mid-air to carve down snowy peaks, 26.4 Ice Caves, stairs, and lakes—zero new items, zero Mixins."
+    summary = "Flip any vanilla or modded shield beneath your feet mid-air to carve down snowy peaks, 26.4 Ice Caves, stairs, and lakes—zero new items, 26.4 Vulkan safe."
     assert len(summary) < 200, f"Summary too long: {len(summary)}"
     print(f"Summary length check: {len(summary)} chars (<200 OK)")
 
@@ -121,7 +121,7 @@ def main() -> None:
     shutil.copy2(ROOT / "MODRINTH_DESCRIPTION.md", MR_DIR / "MODRINTH_DESCRIPTION_CLEAN.md")
 
     # Build modrinth kit ZIP
-    zip_dir(MR_DIR, ROOT / "shieldslide-0.1.0-modrinth-kit.zip")
+    zip_dir(MR_DIR, ROOT / "shieldslide-0.1.1-modrinth-kit.zip")
 
     # Build final release bundle ZIP (jars/, icon.png, media/, docs/, source/)
     bundle_tmp = ROOT / ".tmp_bundle_stage"
@@ -158,7 +158,7 @@ def main() -> None:
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(vp, dst)
 
-    zip_dir(bundle_tmp, ROOT / "shieldslide-0.1.0-release-bundle.zip")
+    zip_dir(bundle_tmp, ROOT / "shieldslide-0.1.1-release-bundle.zip")
     shutil.rmtree(bundle_tmp)
     print("PACKAGING COMPLETE!")
 

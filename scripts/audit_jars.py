@@ -13,12 +13,12 @@ ROOT = Path(__file__).resolve().parent.parent
 LIBS = ROOT / "build" / "libs"
 
 TARGETS = [
-    ("shieldslide-0.1.0+1.21.1-fabric.jar", "fabric", "0.16.0", None),
-    ("shieldslide-0.1.0+1.21.1-neoforge.jar", "neoforge", None, "logoFile"),
-    ("shieldslide-0.1.0+26.1.2-fabric.jar", "fabric", "0.19.0", None),
-    ("shieldslide-0.1.0+26.1.2-neoforge.jar", "neoforge", None, "logoFile"),
-    ("shieldslide-0.1.0+26.4.1-fabric.jar", "fabric", "0.20.0", None),
-    ("shieldslide-0.1.0+26.4.1-neoforge.jar", "neoforge", None, "iconFile"),
+    ("shieldslide-0.1.1+1.21.1-fabric.jar", "fabric", "0.16.0", None),
+    ("shieldslide-0.1.1+1.21.1-neoforge.jar", "neoforge", None, "logoFile"),
+    ("shieldslide-0.1.1+26.1.2-fabric.jar", "fabric", "0.19.0", None),
+    ("shieldslide-0.1.1+26.1.2-neoforge.jar", "neoforge", None, "logoFile"),
+    ("shieldslide-0.1.1+26.4.1-fabric.jar", "fabric", "0.20.0", None),
+    ("shieldslide-0.1.1+26.4.1-neoforge.jar", "neoforge", None, "iconFile"),
 ]
 
 LANGS = [
@@ -54,15 +54,26 @@ def main() -> int:
         if not jar.exists():
             errors.append(f"MISSING JAR: {jar}")
             continue
-        is_modern = not filename.startswith("shieldslide-0.1.0+1.21.1")
+        is_modern = "+1.21.1-" not in filename
         with zipfile.ZipFile(jar, "r") as zf:
             names = set(zf.namelist())
             classes = [n for n in names if n.startswith("dev/shieldslide/") and n.endswith(".class")]
-            mixins = [n for n in names if "mixin" in n.lower()]
             if not classes:
                 errors.append(f"{filename}: no compiled classes")
-            if mixins:
-                errors.append(f"{filename}: unexpected mixin files: {mixins}")
+            expected_mixins = {
+                "PlayerModelSurfMixin",
+                "PlayerSurfSpinMixin",
+                "HideSurfShieldInHandMixin",
+                "FirstPersonSurfHandMixin",
+            }
+            if "shieldslide.mixins.json" not in names:
+                errors.append(f"{filename}: missing shieldslide.mixins.json")
+            else:
+                mx = json.loads(zf.read("shieldslide.mixins.json").decode("utf-8"))
+                if mx.get("mixins"):
+                    errors.append(f"{filename}: unexpected common/server mixins: {mx.get('mixins')}")
+                if set(mx.get("client", [])) != expected_mixins:
+                    errors.append(f"{filename}: client mixins mismatch: {mx.get('client')}")
 
             # Icon
             icon_path = "assets/shieldslide/icon.png"
@@ -118,8 +129,8 @@ def main() -> int:
             # Loader metadata
             if loader == "fabric":
                 fmod = json.loads(zf.read("fabric.mod.json").decode("utf-8"))
-                if "mixins" in fmod:
-                    errors.append(f"{filename}: fabric.mod.json contains mixins")
+                if fmod.get("mixins") != ["shieldslide.mixins.json"]:
+                    errors.append(f"{filename}: fabric.mod.json mixins mismatch: {fmod.get('mixins')}")
                 fl_dep = fmod.get("depends", {}).get("fabricloader")
                 if fl_dep != f">={fabric_min}":
                     errors.append(f"{filename}: fabricloader dep {fl_dep} != >={fabric_min}")
@@ -127,13 +138,13 @@ def main() -> int:
                 toml = zf.read("META-INF/neoforge.mods.toml").decode("utf-8")
                 if f'{neo_logo_key}="assets/shieldslide/icon.png"' not in toml:
                     errors.append(f"{filename}: neoforge.mods.toml missing {neo_logo_key}")
-                if "[[mixins]]" in toml:
-                    errors.append(f"{filename}: neoforge.mods.toml contains mixins")
+                if '[[mixins]]' not in toml or 'config="shieldslide.mixins.json"' not in toml:
+                    errors.append(f"{filename}: neoforge.mods.toml missing shieldslide.mixins.json")
 
             print(
                 f"OK  {filename:42s}  {jar.stat().st_size:7d} B  "
                 f"classes={len(classes):2d}  langs={len(LANGS)}  oggs={len(EXPECTED_OGGS)}  "
-                f"tags={len(EXPECTED_TAGS)}  mixins=0"
+                f"tags={len(EXPECTED_TAGS)}  client_mixins=4"
             )
 
     if errors:

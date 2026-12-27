@@ -1,6 +1,6 @@
 # ShieldSlide
 
-**Flip any vanilla or modded shield beneath your feet and carve down snowy peaks, 26.4 Ice Caves, stairs, and glacial lakes — with zero new items and zero Mixins.**
+**Flip any vanilla or modded shield beneath your feet and carve down snowy peaks, 26.4 Ice Caves, stairs, and glacial lakes — with zero new items and zero custom shaders (26.4 Vulkan safe).**
 
 Inspired by *Zelda: Breath of the Wild*, **ShieldSlide** transforms the shield you already craft on day one into a tactile, physics-driven movement tool. No clunky sled items, no enchantments locked behind late-game tables, no worldgen bloat.
 
@@ -17,7 +17,8 @@ Inspired by *Zelda: Breath of the Wild*, **ShieldSlide** transforms the shield y
   - **360° Spin-Boost:** Press **Left-Click** while surfing to spin with a wind ring, refresh momentum, and knock back nearby mobs (2.5s cooldown).
   - **Ramp Jump:** Press **Space** on slopes to preserve 100% horizontal speed with +20% jump height.
   - **Mob Bowling:** Slam into enemies at high speed for **2–4 hearts** of kinetic knockback!
-- **Dynamic 3-Layer Audio & Particles:** 12 custom Foley `.ogg` sounds with speed-scaled pitch/volume (carving ice, snow hiss, metal sparks, hydroplane skim, wind rush) plus surface-reactive particles.
+- **120 FPS Snowboarder Animations:** Full-size horizontal shield beneath your boots (`1.95×` scale, banner & enchant glint preserved), zero duplicate hand shield, smooth carving bank, speed tuck, landing knee compression, and eased 360° Spin-Boost.
+- **Authentic Vanilla ASMR Foley Audio:** Zero-cutout continuous alpine wind rush + speed- and carve-driven vanilla Minecraft surface Foley (`powder_snow`, `snow.break`, `glass`, `amethyst`, `flintandsteel`, `grindstone`, `swim`, `shield.block`, `riptide`) plus surface-reactive particles.
 - **Banner & Modded Shield Support:** Works with any `ShieldItem`, `#minecraft:shields`, `#c:tools/shield`, or custom whitelist IDs. Your banner pattern and enchantment glint render right under your boots!
 
 ---
@@ -50,11 +51,11 @@ Inspired by *Zelda: Breath of the Wild*, **ShieldSlide** transforms the shield y
 
 ## Technical Safety & Compatibility
 
-- **100% Zero Mixins & Zero Custom Shaders** — fully compatible with **Minecraft 26.4 Vulkan**, **Sodium**, **Iris**, and shaderpacks.
+- **4 Lightweight Client-Only Animation Mixins, Zero Server Mixins & Zero Custom Shaders** — fully compatible with **Minecraft 26.4 Vulkan**, **Sodium**, **Iris**, and shaderpacks.
 - **Server-Authoritative & Anti-Cheat Safe:** Hard speed cap (`1.45 b/t`), trigger cooldowns, server-side durability wear, brittle-ice cracking, fall-damage reduction, and mob bowling.
 - **Full Configuration:** Tune speed caps, wear multipliers, wax duration, camera roll, dynamic FOV, minimal HUD, particle/sound toggles, and shield whitelist/blacklist in `config/shieldslide.json`.
 - **10 Languages Included:** English, Turkish, German, Spanish, French, Portuguese (BR), Russian, Chinese (Simplified), Japanese, and Korean.
-- **Note on First-Person Camera Roll:** On **NeoForge**, native `ViewportEvent.ComputeCameraAngles` enables smooth `±6°` carve camera roll and lowered shield-hand rumble. On **Fabric**, ShieldSlide preserves strict zero-mixin compatibility with dynamic FOV, lowered stance, and a tilt-reactive minimal surf HUD.
+- **Built-In Alpine Test Course:** Run `/shieldslide track` (Singleplayer or Creative) to spawn a 228-block snow chute, 26.4 Brittle Ice cave, stone stairways, 6-skeleton bowling arena, and glacial lake hydroplane course.
 
 ---
 

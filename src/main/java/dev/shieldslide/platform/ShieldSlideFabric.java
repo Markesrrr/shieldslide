@@ -2,6 +2,7 @@
 package dev.shieldslide.platform;
 
 import dev.shieldslide.ShieldSlide;
+import dev.shieldslide.core.TestTrackBuilder;
 import dev.shieldslide.item.ShieldSlideComponents;
 import dev.shieldslide.network.C2S_SurfActionPayload;
 import dev.shieldslide.network.S2C_SurfEffectPayload;
@@ -9,6 +10,7 @@ import dev.shieldslide.network.S2C_SurfStatePayload;
 import dev.shieldslide.recipe.WaxShieldRecipe;
 import dev.shieldslide.sound.ShieldSlideSounds;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -71,6 +73,9 @@ public final class ShieldSlideFabric implements ModInitializer {
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 ShieldSlide.surfManager().onPlayerDisconnect(handler.getPlayer()));
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                TestTrackBuilder.register(dispatcher));
     }
 }
 //?}

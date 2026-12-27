@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.1] - 2026-12-27
+
+Major animation, audio, physics, and compatibility update across **Minecraft 1.21.1, 26.1.2, and 26.4.1 (Deep Freeze)** on both **Fabric** and **NeoForge**.
+
+### Highlights
+
+- **Anatomically-Locked 120 FPS Snowboarder Animations:** Full-size horizontal shield beneath both boots (`1.95×` scale, preserving banner patterns & enchantment glint), zero duplicate hand shield, zero leg or shoulder clipping, smooth sub-tick carving bank (`±21°`), tail-kick drift, dynamic speed tuck, landing knee compression, and eased 360° Spin-Boost (4 lightweight client-only animation Mixins; zero server Mixins; zero custom shaders).
+- **Authentic Vanilla Minecraft ASMR Foley Audio:** Continuous zero-cutout alpine wind rush (`item.elytra.flying`) paired with speed- and carve-driven vanilla Minecraft surface Foley (`powder_snow`, `snow.break`, `glass`, `amethyst`, `flintandsteel`, `grindstone`, `swim`, `shield.block`, `riptide`) and 6-tick air-gap hysteresis.
+- **Overhauled Sled Momentum & Carving Physics:** Client-predicted true surf momentum (immune to vanilla ground friction drag), responsive carving arcs (`±44°`), instant Ramp Jump & Spin-Boost, smooth wall deflection, slope-hugging descent, corrected `A`/`D` steering sign, and 0% fall damage up to 24 blocks on snow/ice/slopes.
+- **Built-In Alpine Test Course (`/shieldslide track`):** Singleplayer / Creative command generating a 228-block snow chute, 26.4 Brittle Ice cave, sparking stone stairway, 6-skeleton bowling arena, and glacial lake hydroplane finish.
+- **MC 26.4.1 Compatibility Fix:** Resolved `UnsupportedOperationException` on command registration in Minecraft 26.4.1 Fabric.
+
 ## [0.1.0] - 2026-12-27
 
 Initial public release of **ShieldSlide** across **Minecraft 1.21.1, 26.1.2, and 26.4.1 (Deep Freeze)** on both **Fabric** and **NeoForge**.

@@ -46,6 +46,17 @@ tasks.test {
     useJUnitPlatform()
 }
 
+loom {
+    runs {
+        named("client") {
+            val qp = providers.gradleProperty("quickPlayWorld").orNull
+            if (!qp.isNullOrBlank()) {
+                programArgs("--quickPlaySingleplayer", qp)
+            }
+        }
+    }
+}
+
 tasks.processResources {
     exclude("META-INF/neoforge.mods.toml")
     val props = mapOf(
