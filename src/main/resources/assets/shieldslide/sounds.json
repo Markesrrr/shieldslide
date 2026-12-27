@@ -1,0 +1,50 @@
+{
+  "mount_clack": {
+    "subtitle": "subtitles.shieldslide.mount_clack",
+    "sounds": [{ "name": "shieldslide:mount_clack", "stream": false }]
+  },
+  "dismount": {
+    "subtitle": "subtitles.shieldslide.dismount",
+    "sounds": [{ "name": "shieldslide:dismount", "stream": false }]
+  },
+  "carve_ice": {
+    "subtitle": "subtitles.shieldslide.carve_ice",
+    "sounds": [{ "name": "shieldslide:carve_ice", "stream": false }]
+  },
+  "carve_snow": {
+    "subtitle": "subtitles.shieldslide.carve_snow",
+    "sounds": [{ "name": "shieldslide:carve_snow", "stream": false }]
+  },
+  "carve_dirt": {
+    "subtitle": "subtitles.shieldslide.carve_dirt",
+    "sounds": [{ "name": "shieldslide:carve_dirt", "stream": false }]
+  },
+  "carve_stone": {
+    "subtitle": "subtitles.shieldslide.carve_stone",
+    "sounds": [{ "name": "shieldslide:carve_stone", "stream": false }]
+  },
+  "hydroplane": {
+    "subtitle": "subtitles.shieldslide.hydroplane",
+    "sounds": [{ "name": "shieldslide:hydroplane", "stream": false }]
+  },
+  "wind_rush": {
+    "subtitle": "subtitles.shieldslide.wind_rush",
+    "sounds": [{ "name": "shieldslide:wind_rush", "stream": false }]
+  },
+  "spin_boost": {
+    "subtitle": "subtitles.shieldslide.spin_boost",
+    "sounds": [{ "name": "shieldslide:spin_boost", "stream": false }]
+  },
+  "mob_bowl": {
+    "subtitle": "subtitles.shieldslide.mob_bowl",
+    "sounds": [{ "name": "shieldslide:mob_bowl", "stream": false }]
+  },
+  "brake_stop": {
+    "subtitle": "subtitles.shieldslide.brake_stop",
+    "sounds": [{ "name": "shieldslide:brake_stop", "stream": false }]
+  },
+  "wax_apply": {
+    "subtitle": "subtitles.shieldslide.wax_apply",
+    "sounds": [{ "name": "shieldslide:wax_apply", "stream": false }]
+  }
+}

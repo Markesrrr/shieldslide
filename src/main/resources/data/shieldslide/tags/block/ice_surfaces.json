@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:ice",
+    "minecraft:frosted_ice",
+    { "id": "minecraft:brittle_ice", "required": false },
+    { "id": "minecraft:ice_crystal", "required": false }
+  ]
+}

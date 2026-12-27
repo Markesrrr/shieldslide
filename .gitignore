@@ -1,0 +1,15 @@
+.gradle/
+build/
+versions/*/build/
+versions/*/run/
+modrinth-ready/
+media/videos/
+media/gifs/*.gif
+media/.tmp*
+*.tmp*
+*.zip
+*.log
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

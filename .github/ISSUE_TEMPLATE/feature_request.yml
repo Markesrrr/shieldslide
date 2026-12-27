@@ -1,0 +1,17 @@
+name: Feature Request
+description: Suggest a zero-bloat Vanilla+ improvement for ShieldSlide.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Describe the mechanic, surface interaction, or compatibility improvement.
+    validations:
+      required: true
+  - type: textarea
+    id: vanilla_fit
+    attributes:
+      label: Why does it fit Vanilla+?
+      description: Explain how it keeps ShieldSlide lightweight (no new clutter items or worldgen).

@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:base_stone_overworld",
+    "#minecraft:base_stone_nether",
+    "#minecraft:stone_bricks",
+    "#minecraft:terracotta",
+    "minecraft:calcite",
+    "minecraft:dripstone_block",
+    "minecraft:obsidian",
+    "minecraft:crying_obsidian",
+    "minecraft:blackstone",
+    "minecraft:basalt",
+    "minecraft:smooth_basalt",
+    "minecraft:iron_block",
+    "minecraft:copper_block",
+    "minecraft:gold_block",
+    "minecraft:netherite_block",
+    "minecraft:anvil",
+    "minecraft:chipped_anvil",
+    "minecraft:damaged_anvil",
+    { "id": "minecraft:polished_calcite", "required": false },
+    { "id": "minecraft:calcite_bricks", "required": false },
+    { "id": "minecraft:chiseled_calcite", "required": false }
+  ]
+}

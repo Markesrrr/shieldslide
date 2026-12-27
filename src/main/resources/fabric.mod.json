@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "license": "${mod_license}",
+  "icon": "assets/shieldslide/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.shieldslide.platform.ShieldSlideFabric"
+    ],
+    "client": [
+      "dev.shieldslide.platform.ShieldSlideFabricClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${fabric_loader_min}",
+    "fabric-api": "*",
+    "minecraft": "${mc_dep}",
+    "java": ">=${java_version}"
+  }
+}

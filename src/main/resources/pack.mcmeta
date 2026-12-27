@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": ${pack_format}${pack_extra},
+    "description": "ShieldSlide physics resources, sounds, and data tags"
+  }
+}

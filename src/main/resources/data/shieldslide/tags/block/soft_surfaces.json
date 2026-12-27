@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:stairs",
+    "#minecraft:slabs",
+    "#minecraft:logs",
+    "#minecraft:planks",
+    "minecraft:gravel",
+    "minecraft:grass_block",
+    "minecraft:dirt_path",
+    "minecraft:farmland",
+    "minecraft:moss_block",
+    "minecraft:hay_block"
+  ]
+}

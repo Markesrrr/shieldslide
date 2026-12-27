@@ -1,0 +1,54 @@
+name: Bug Report
+description: Report a bug, crash, or compatibility issue in ShieldSlide.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: mc_version
+    attributes:
+      label: Minecraft Version
+      options:
+        - "26.4.1"
+        - "26.4"
+        - "26.1.2"
+        - "26.1.1"
+        - "26.1"
+        - "1.21.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod Loader
+      options:
+        - Fabric
+        - NeoForge
+    validations:
+      required: true
+  - type: input
+    id: mod_version
+    attributes:
+      label: ShieldSlide Version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: other_mods
+    attributes:
+      label: Relevant Mods / Shield Mod
+      placeholder: "e.g., Fabric API version, modded shield, Sodium/Iris, Punchy!"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Equip a shield...
+        2. Jump and press Shift + Right-Click...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Crash Report / Relevant Logs
+      render: text

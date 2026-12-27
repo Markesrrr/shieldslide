@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:shield",
+    { "id": "#c:tools/shield", "required": false },
+    { "id": "#c:tools/shields", "required": false },
+    { "id": "#minecraft:shields", "required": false }
+  ]
+}
